@@ -126,7 +126,8 @@ pon_dev() {
 wan_ok() {
 	st="$(ubus -t 3 call "network.interface.$WAN_IFACE" status 2>/dev/null)" || return 1
 	[ -n "$st" ] || return 1
-	printf '%s' "$st" | grep -q '"up":true' || return 1
+	# ubus blobmsg 输出可能是 "up":true 或 "up": true（版本/格式化差异），两者都要匹配
+	printf '%s' "$st" | grep -Eq '"up"[[:space:]]*:[[:space:]]*true' || return 1
 	d="$(printf '%s' "$st" | sed -n 's/.*"l3_device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
 	[ -n "$d" ] || return 1
 	ip -4 addr show dev "$d" 2>/dev/null | grep -q 'inet ' || return 1
